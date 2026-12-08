@@ -1,5 +1,7 @@
 # Ask PropertyIQ — AI-Powered Real Estate Analytics
 
+**[🌐 Open the deployed Ask PropertyIQ app](https://ask-propertyiq-ai.streamlit.app/)** · [Original PROPERTY IQ analytics](https://github.com/Harshitha-R-20/property-iq-bengaluru-real-estate)
+
 An interactive **natural-language-to-SQL analytics application** built with **Streamlit, Gemini, SQLite, pandas and Plotly**. It extends the original [PROPERTY IQ — Bengaluru Real Estate Market Intelligence](https://github.com/Harshitha-R-20/property-iq-bengaluru-real-estate) portfolio project.
 
 > **Project scope:** This demonstration queries **8 released locality-level summaries**, derived from a study of 298 collected Bengaluru residential property listings (251 comparable 2BHK observations). It **cannot** inspect the unpublished individual listings. Values are **asking-price-based estimates**, not achieved investment returns.
