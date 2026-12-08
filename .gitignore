@@ -1,0 +1,17 @@
+.streamlit/secrets.toml
+.streamlit/secrets.toml.*
+!.streamlit/secrets.toml.example
+.env
+.env.*
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+Thumbs.db
+*.log
+# Original listing-level inputs and sensitive source data
+original_listings/
+raw_data/
+private/
