@@ -1,0 +1,521 @@
+"""Ask PropertyIQ — polished Streamlit text-to-SQL demo.
+
+Uses eight publicly released locality-level summaries only. Generated queries are
+executed by the existing sql_guard module against read-only SQLite.
+"""
+from __future__ import annotations
+
+import html
+import os
+import sqlite3
+from pathlib import Path
+
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+from sql_guard import UnsafeQuery, execute_query, normalize_sql
+
+ROOT = Path(__file__).resolve().parent
+DB = ROOT / "propertyiq_demo.db"
+MODEL = "gemini-3.5-flash-lite"
+PROJECT_URL = "https://github.com/Harshitha-R-20/property-iq-bengaluru-real-estate"
+
+st.set_page_config(page_title="Ask PropertyIQ | AI Real Estate Analytics", page_icon="🏙️", layout="wide", initial_sidebar_state="expanded")
+
+PRESETS = {
+    "Which locality has the highest area-adjusted rental yield?": """
+SELECT locality, area_adjusted_yield_pct AS yield_pct, sample_quality
+FROM investment_summary ORDER BY area_adjusted_yield_pct DESC LIMIT 8""",
+    "Compare median rent per sq ft across localities": """
+SELECT locality, median_rent_per_sqft AS rent_inr_per_sqft_month
+FROM investment_summary ORDER BY rent_inr_per_sqft_month DESC""",
+    "Which localities have the lowest median sale price per sq ft?": """
+SELECT locality, median_price_per_sqft AS sale_price_inr_per_sqft
+FROM investment_summary ORDER BY sale_price_inr_per_sqft ASC""",
+    "Show rental and sale sample counts by locality": """
+SELECT locality, property_count_rental, property_count_sale
+FROM investment_summary ORDER BY locality""",
+    "Compare the two rental yield methods": """
+SELECT locality, gross_rental_yield_pct AS absolute_median_yield_pct,
+       area_adjusted_yield_pct
+FROM investment_summary ORDER BY area_adjusted_yield_pct DESC""",
+}
+
+BUSINESS_NOTES = """
+- One table: investment_summary, one row for each of 8 localities.
+- This is aggregate 2BHK listing data; no individual apartment, address, furnishing or listing URLs.
+- Use area_adjusted_yield_pct to rank estimated area-adjusted gross yields.
+- area_adjusted_yield_pct = 12 * median_rent_per_sqft / median_price_per_sqft * 100.
+- gross_rental_yield_pct uses absolute median rent divided by median asking sale price.
+- No MEDIAN() aggregate in built-in SQLite; medians are already calculated.
+- Rental and sale observations are separate snapshots, not matched units.
+- Prices are asking prices, not completed sale transactions; samples are non-random.
+- Do not imply forecasts, causal metro effects, unit-level findings, actual investment returns or net yields.
+- If the user requests unavailable data, return CANNOT_ANSWER.
+"""
+
+CSS = """
+<style>
+:root { --ink:#eaf0fb; --muted:#9fb0c8; --accent:#72b8ff; --border:rgba(156,180,214,.19); }
+.stApp { background:radial-gradient(ellipse 75% 55% at 85% -8%, rgba(36,100,170,.18), transparent 65%), #0a1220; }
+.block-container {padding-top:2.0rem; padding-bottom:3rem; max-width:1280px;}
+h1,h2,h3 { letter-spacing:-.035em; }
+.hero {padding:1.4rem 1.5rem; border:1px solid var(--border); border-radius:20px; background:linear-gradient(125deg,rgba(24,45,78,.95),rgba(15,29,48,.9)); margin-bottom:1.2rem;}
+.eyebrow {letter-spacing:.17em; font-size:.72rem; font-weight:700; color:#8fcaff; text-transform:uppercase; margin-bottom:.5rem;}
+.hero h1 {font-size:clamp(2rem,3.5vw,3.25rem); font-weight:800; line-height:1.15; color:#f6faff; margin:.15rem 0 .6rem;}
+.hero p {color:#b4c7df; max-width:720px; font-size:1rem; margin:0 0 1rem;}
+.pill {display:inline-block; border-radius:99px; background:rgba(114,184,255,.09); border:1px solid rgba(114,184,255,.25); padding:.3rem .67rem; margin:.18rem .35rem .12rem 0; color:#a5d6ff; font-size:.77rem; font-weight:600;}
+.kpi {min-height:108px; border:1px solid var(--border); background:linear-gradient(145deg,#142239,#101c2f); border-radius:16px; padding:1.1rem 1.2rem; margin-bottom:.55rem;}
+.kpi .label {font-size:.76rem; letter-spacing:.03em; color:var(--muted); font-weight:600;}
+.kpi .value {font-size:1.88rem; font-weight:800; color:#ecf4ff; margin:.32rem 0 0; line-height:1.2;}
+.kpi .detail {font-size:.75rem; color:#85a1c1; margin-top:.35rem;}
+.answer {border:1px solid rgba(86,205,172,.28); background:linear-gradient(130deg,rgba(20,65,72,.85),rgba(14,32,52,.95)); border-radius:18px; padding:1.3rem 1.5rem; margin:1rem 0 .9rem;}
+.answer .eyebrow {color:#89e2cc;}
+.answer h2 {color:#e9fffa; font-size:1.85rem; margin:.2rem 0 .3rem;}
+.answer p {margin:0; color:#bddad4;}
+.stButton button[kind="primary"] {background:linear-gradient(100deg,#367df0,#5b60dd); border:0; border-radius:11px; font-weight:700; padding:.6rem 1.6rem;}
+.stButton button[kind="primary"]:hover {background:linear-gradient(100deg,#4d95ff,#7778f0);}
+[data-testid="stSidebar"] {background:#101b2d; border-right:1px solid var(--border);}
+[data-testid="stTabs"] button {font-weight:650;}
+[data-testid="stAlert"] {border-radius:13px;}
+[data-testid="stTextInput"] input {border-radius:11px;}
+.divider-note {font-size:.80rem; color:#91a6c3;}
+@media (max-width:680px) {.hero {padding:1rem;} .hero h1 {font-size:2rem;} .kpi {min-height:92px;}}
+</style>
+"""
+
+
+def esc(value: object) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def get_key() -> str:
+    try:
+        value = st.secrets.get("GEMINI_API_KEY", "")
+    except (FileNotFoundError, KeyError):
+        value = ""
+    return value or os.environ.get("GEMINI_API_KEY", "")
+
+
+@st.cache_data(show_spinner=False)
+def get_snapshot():
+    if not DB.exists():
+        from build_db import build_database
+        build_database(DB)
+    cols, rows = execute_query(DB, "SELECT * FROM investment_summary ORDER BY locality")
+    return pd.DataFrame(rows, columns=cols)
+
+
+def get_schema():
+    with sqlite3.connect(DB.as_uri() + "?mode=ro", uri=True) as connection:
+        results = connection.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='investment_summary'")
+        return "\n".join(r[0] for r in results)
+
+
+def question_to_sql(question: str) -> str:
+    from google import genai
+    from google.genai import types
+
+    key = get_key()
+    if not key:
+        raise ValueError("Gemini is not connected yet. Choose a verified example, or set GEMINI_API_KEY in Streamlit secrets.")
+
+    
+    instruction = (
+        "You are an expert real estate data analyst. "
+        "Return exactly one read-only SQLite SELECT query, "
+        "or the exact token CANNOT_ANSWER if the data is unavailable. "
+        "Return SQL only, without markdown or explanations.\n"
+
+        "DATABASE RULES:\n"
+        "Use only the investment_summary table. "
+        "Never invent columns or tables. "
+        "Use only fields from the provided schema.\n"
+
+        "ANALYTICS RULES:\n"
+        "1. Always return relevant numerical values, not just locality names.\n"
+        "2. For rental-yield questions, include locality, "
+        "area_adjusted_yield_pct AS yield_pct, and sample_quality.\n"
+        "3. For yield rankings, sort by area_adjusted_yield_pct DESC.\n"
+        "4. For rent comparisons, include locality and median_rent.\n"
+        "5. For sale-price comparisons, include locality and median_price_lakh.\n"
+        "6. When filtering by a number, include the filtered column "
+        "in the SELECT output.\n"
+        "7. Use clear aliases such as yield_pct, rent_inr, price_lakh.\n"
+        "8. Use LIMIT 20 for rankings unless another limit is requested.\n"
+        "9. Never generate INSERT, UPDATE, DELETE, DROP or ALTER.\n"
+        "10. Never invent individual apartment data or future predictions.\n"
+
+        + get_schema()
+        + "\nDefinitions:\n"
+        + BUSINESS_NOTES
+    )
+
+    client = genai.Client(
+    api_key=key,
+    http_options=types.HttpOptions(
+        retry_options=types.HttpRetryOptions(
+            attempts=3,
+            initial_delay=1.0,
+            max_delay=8.0,
+        )
+    ),
+)
+    try:
+        response = client.models.generate_content(
+            model=MODEL,
+            contents=question[:800],
+            config=types.GenerateContentConfig(
+                system_instruction=instruction,
+                temperature=0,
+                max_output_tokens=1200,
+            ),
+        )
+        raw = (response.text or "").strip()
+    finally:
+        client.close()
+    if raw == "CANNOT_ANSWER":
+        return raw
+    return normalize_sql(raw)
+
+
+def format_value(value, field):
+    if pd.isna(value):
+        return "N/A"
+    if isinstance(value, (int, float)):
+        name = field.lower()
+        if "lakh" in name:
+            return f"₹{value:,.2f} lakh"
+        if "yield" in name or name.endswith("_pct"):
+            return f"{value:,.2f}%"
+        if "rent" in name or "price" in name:
+            return f"₹{value:,.2f}" if "sqft" in name else f"₹{value:,.0f}"
+        if float(value).is_integer():
+            return f"{int(value):,}"
+        return f"{value:,.2f}"
+    return str(value)
+
+
+
+
+def build_insight(df: pd.DataFrame, question: str):
+    """Create explanations using actual SQLite query results."""
+
+    if df.empty:
+        return "No matching results", "No records matched your question."
+
+    numeric_cols = df.select_dtypes(include="number").columns.tolist()
+    label_col = "locality" if "locality" in df.columns else None
+
+    if not numeric_cols:
+        return (
+            f"{len(df)} results",
+            "Matching records are available in the Table tab."
+        )
+
+    # Prefer a metric relevant to the user's question.
+    q = question.lower()
+
+    if "yield" in q:
+        preferred = ["yield_pct", "area_adjusted_yield_pct",
+                     "gross_rental_yield_pct"]
+    elif "rent" in q:
+        preferred = ["median_rent", "rent_inr",
+                     "median_rent_per_sqft"]
+    elif "price" in q or "sale" in q or "cost" in q:
+        preferred = ["median_price_lakh", "price_lakh",
+                     "median_price_per_sqft"]
+    else:
+        preferred = []
+
+    metric = next(
+        (c for c in preferred if c in numeric_cols),
+        numeric_cols[0]
+    )
+
+    def display_value(value):
+        value = float(value)
+        if "yield" in metric.lower():
+            return f"{value:,.2f}%"
+        if "lakh" in metric.lower():
+            return f"₹{value:,.2f} lakh"
+        if "rent" in metric.lower():
+            return f"₹{value:,.0f}"
+        if "price_per_sqft" in metric.lower():
+            return f"₹{value:,.2f}/sq ft"
+        return f"{value:,.2f}"
+
+    # Rental yield questions
+    if "yield" in metric.lower() and label_col:
+        ordered = df.sort_values(metric, ascending=False)
+        parts = [
+            f"{row[label_col]} ({display_value(row[metric])})"
+            for _, row in ordered.head(5).iterrows()
+        ]
+
+        if len(ordered) == 1:
+            row = ordered.iloc[0]
+            return (
+                f"{row[label_col]} — {display_value(row[metric])}",
+                "Estimated gross rental yield from the "
+                "published locality-level asking-price data."
+            )
+
+        explanation = (
+            f"{len(ordered)} localities match your question: "
+            + ", ".join(parts) + "."
+        )
+
+        if len(ordered) > 5:
+            explanation += " Showing the five highest returned yields."
+
+        if "sample_quality" in ordered.columns:
+            if ordered["sample_quality"].nunique() == 1:
+                explanation += (
+                    " All returned localities have a "
+                    + str(ordered["sample_quality"].iloc[0]).lower()
+                    + " classification."
+                )
+
+        return f"{len(ordered)} localities found", explanation
+
+    # Two-locality comparisons for rent, price or other metrics
+    if len(df) == 2 and label_col:
+        ordered = df.sort_values(metric, ascending=False)
+        higher = ordered.iloc[0]
+        lower = ordered.iloc[1]
+
+        high_val = float(higher[metric])
+        low_val = float(lower[metric])
+        difference = high_val - low_val
+
+        pct = (
+            (difference / low_val) * 100
+            if low_val > 0 else None
+        )
+
+        if "lakh" in metric.lower():
+            diff_text = f"₹{difference:,.2f} lakh"
+        elif "rent" in metric.lower() or "price" in metric.lower():
+            diff_text = f"₹{difference:,.2f}"
+        else:
+            diff_text = f"{difference:,.2f}"
+
+        explanation = (
+            f"{higher[label_col]}: {display_value(high_val)}; "
+            f"{lower[label_col]}: {display_value(low_val)}. "
+            f"The difference is {diff_text}"
+        )
+
+        if pct is not None:
+            explanation += f" ({pct:.1f}% higher relative to the lower value)"
+
+        explanation += ". Figures are from the collected asking-price sample."
+
+        return (
+    f"{higher[label_col]} has the higher median asking price"
+    if "price" in metric.lower()
+    else f"{higher[label_col]} has the higher median rent"
+    if "rent" in metric.lower()
+    else f"{higher[label_col]} has the higher value",
+    explanation
+)
+
+    # Single-locality result
+    if len(df) == 1:
+        row = df.iloc[0]
+        label = str(row[label_col]) if label_col else "Result"
+
+        return (
+            f"{label} — {display_value(row[metric])}",
+            "Result retrieved from the SQLite dataset."
+        )
+
+    # General multi-row comparisons
+    if label_col:
+        ordered = df.sort_values(metric, ascending=False)
+        top = ordered.iloc[0]
+
+        return (
+            f"{len(df)} localities compared",
+            f"{top[label_col]} has the highest returned "
+            f"{metric.replace('_', ' ')} at "
+            f"{display_value(top[metric])}. "
+            "See the Table and Chart tabs for the full comparison."
+        )
+
+    return (
+        f"{len(df)} results",
+        "The results are available in the Table and Chart tabs."
+    )
+
+
+def chart(df: pd.DataFrame):
+    numeric = df.select_dtypes(include="number").columns.tolist()
+    labels = [c for c in df.columns if c not in numeric and c.lower() != "sample_quality"]
+    if len(df) < 2 or not numeric or not labels:
+        st.info("A comparative chart needs at least two rows, one label and one numeric field.")
+        return
+    preferred = next((c for c in numeric if "yield" in c.lower()), numeric[0])
+    measure = st.selectbox("Measure", numeric, index=numeric.index(preferred))
+    order = st.toggle("Sort highest to lowest", value=True)
+    data = df[[labels[0], measure]].copy().dropna(subset=[measure])
+    if order:
+        data = data.sort_values(measure, ascending=False)
+    data[labels[0]] = data[labels[0]].astype(str)
+    maximum = float(data[measure].max()) if not data.empty else 0.0
+    hues = ["#59d2b2" if float(v) == maximum else "#5d9df5" for v in data[measure]]
+    fig = go.Figure(go.Bar(
+        x=data[measure], y=data[labels[0]], orientation="h",
+        marker=dict(color=hues, line=dict(width=0)),
+        text=[format_value(v, measure) for v in data[measure]],
+        textposition="outside", cliponaxis=False,
+        hovertemplate="%{y}<br>%{x:,.2f}<extra></extra>",
+    ))
+    fig.update_layout(
+        template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#d9e7fa", family="Arial"),
+        margin=dict(l=18, r=90, t=18, b=25),
+        height=max(340, 50 * len(data) + 75),
+        xaxis=dict(title=measure.replace("_", " "), showgrid=True, gridcolor="rgba(137,163,198,.13)", zeroline=False),
+        yaxis=dict(title="", autorange="reversed", showgrid=False),
+        showlegend=False,
+    )
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+    st.caption("Calculated from eight published locality-level summaries, not matched property transactions.")
+
+
+st.markdown(CSS, unsafe_allow_html=True)
+
+with st.sidebar:
+    st.markdown("### ◈ PROPERTY IQ")
+    st.caption("Bengaluru real estate intelligence")
+    st.divider()
+    st.markdown("#### Data coverage")
+    st.metric("Public locality summaries", "8")
+    st.metric("Original collected listings", "298")
+    st.metric("Comparable 2BHK sample", "251")
+    st.caption("This app reads **only the eight aggregate rows**, not 298 private listings.")
+    st.divider()
+    st.markdown("#### AI status")
+    if get_key():
+        st.success("Gemini API key configured")
+    else:
+        st.info("Demo mode • verified questions work without an API key")
+    st.markdown("#### Methodology")
+    st.caption("Area-adjusted gross yield = 12 × median asking rent/sq ft ÷ median sale asking price/sq ft × 100.")
+    st.caption("Estimates exclude vacancy, maintenance, tax, financing and transaction expenses.")
+    st.link_button("↗ View original project", PROJECT_URL, use_container_width=True)
+
+st.markdown("""
+<div class="hero">
+<div class="eyebrow">Real estate intelligence / natural language analytics</div>
+<h1>🏙️ Ask PropertyIQ</h1>
+<p>Turn plain-English questions into explainable SQL analysis of Bengaluru's 2BHK property market.</p>
+<span class="pill">Python</span><span class="pill">SQLite</span><span class="pill">Streamlit</span>
+<span class="pill">AI text-to-SQL</span><span class="pill">Interactive charts</span>
+</div>
+""", unsafe_allow_html=True)
+
+snapshot = get_snapshot()
+if snapshot.empty:
+    st.error("Demo database is missing or empty. Run `python build_db.py` from the project folder, then restart the app.")
+    st.stop()
+
+max_yield = snapshot["area_adjusted_yield_pct"].max()
+max_locality = snapshot.loc[snapshot["area_adjusted_yield_pct"].idxmax(), "locality"]
+metrics = [
+    ("Localities tracked", "8", "Published aggregate records"),
+    ("Underlying listings", "298", "Not stored in this demo"),
+    ("Comparable sample", "251", "149 rental + 102 sale"),
+    ("Highest gross yield", f"{max_yield:.2f}%", str(max_locality)),
+]
+cols = st.columns(4, gap="medium")
+for col, (label, value, detail) in zip(cols, metrics):
+    with col:
+        st.markdown(f'<div class="kpi"><div class="label">{esc(label)}</div><div class="value">{esc(value)}</div><div class="detail">{esc(detail)}</div></div>', unsafe_allow_html=True)
+
+st.markdown("### Explore your data")
+st.caption("Choose a verified example, or type a custom question if you have connected Gemini.")
+left, right = st.columns(2, gap="large")
+with left:
+    example = st.selectbox("Try a verified example · no API key needed", list(PRESETS), key="example_select")
+with right:
+    question = st.text_input("Or ask your own question · Gemini API required", placeholder="Which localities have yields above 4%?", key="custom_question")
+
+if st.button("✦ Analyze data", type="primary", use_container_width=False):
+    chosen = question.strip() or example
+    try:
+        if question.strip():
+            with st.spinner("Converting your question into read-only SQLite..."):
+                sql = question_to_sql(question.strip())
+        else:
+            sql = PRESETS[example]
+        if sql == "CANNOT_ANSWER":
+            st.session_state["answer"] = {"unsupported": True, "question": chosen}
+        else:
+            names, records = execute_query(DB, sql)
+            st.session_state["answer"] = {
+                "question": chosen, "sql": sql, "df": pd.DataFrame(records, columns=names)
+            }
+    except (UnsafeQuery, ValueError) as exc:
+        st.session_state.pop("answer", None)
+        st.warning(str(exc))
+    except Exception as exc:
+        st.session_state.pop("answer", None)
+        st.error(
+            f"AI request failed ({type(exc).__name__}; "
+            f"status {getattr(exc, 'code', 'unknown')}). "
+            "Please check model access, quota, or connection."
+        )
+result = st.session_state.get("answer")
+if result:
+    st.divider()
+    st.markdown("### Your analysis")
+    st.caption(f"Question: {result['question']}")
+    if result.get("unsupported"):
+        st.warning("The released eight-locality table cannot answer that question. Try a question about rents, asking prices or yields.")
+    else:
+        df = result["df"]
+        headline, explanation = build_insight(df, result["question"])
+        st.markdown(
+            f'<div class="answer"><div class="eyebrow">Answer from your SQLite dataset</div><h2>{esc(headline)}</h2><p>{esc(explanation)}</p></div>',
+            unsafe_allow_html=True,
+        )
+        summary, table, plot, sql_tab, notes = st.tabs(["✦ Insight", "▤ Table", "▥ Chart", "⌘ SQL", "ⓘ Methodology"])
+        with summary:
+            st.markdown("#### Supporting evidence")
+            st.caption("The summary above comes from query results, not AI-invented numerical values.")
+            if not df.empty:
+                st.dataframe(df.head(5), use_container_width=True, hide_index=True)
+        with table:
+            st.dataframe(df, use_container_width=True, hide_index=True)
+            st.download_button("↓ Download results (CSV)", df.to_csv(index=False), file_name="ask_propertyiq_results.csv", mime="text/csv")
+        with plot:
+            chart(df)
+        with sql_tab:
+            st.markdown("#### Exact SQL executed")
+            st.code(result["sql"], language="sql")
+            st.caption("Read-only connection + table/function allowlist + query execution limits. Review AI-generated queries before relying on them.")
+        with notes:
+            st.markdown("""
+**What this dataset can tell you**
+- Relative asking rents, asking sale prices and estimated gross rental yields across eight localities.
+- The counts and sample-quality classifications in the released summary.
+
+**What it cannot establish**
+- Apartment-level recommendations: the original 298 listing records are not included.
+- Achieved rental returns, after-cost net yields, sale transactions or future price forecasts.
+- That metro proximity caused any locality differences.
+
+**Yield definitions**
+- Area-adjusted gross yield (%) = `12 × median monthly asking rent per sq ft ÷ median asking sale price per sq ft × 100`.
+- Alternative absolute-median yield (%) = `12 × median monthly asking rent ÷ median sale asking price × 100`.
+- Separate rental and sale samples are **not** matched apartments.
+""")
+else:
+    st.info("Start with a verified question above to see the insight, supporting data, chart and exact SQL.")
+
+st.divider()
+st.caption("Ask PropertyIQ • Independent educational portfolio project • Published aggregate data only • Not personalized investment advice")
