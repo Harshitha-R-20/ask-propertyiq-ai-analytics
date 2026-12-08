@@ -1,0 +1,9 @@
+locality,property_count_rental,property_count_sale,median_rent,median_rent_per_sqft,median_price_lakh,median_price_per_sqft,gross_rental_yield_pct,area_adjusted_yield_pct,sample_quality
+Electronic City,24,12,28250,23.24,68,6954.88,4.99,4.01,Moderate sample
+Jayanagar,6,12,47500,35.36,132,12750.92,4.32,3.33,Small sample
+Chandapura,13,12,24500,25.21,72.5,7282.67,4.06,4.15,Moderate sample
+Nagawara,9,14,34000,27.76,105,9104.72,3.89,3.66,Small sample
+Indiranagar,25,14,55000,45,170,14182.6,3.88,3.81,Moderate sample
+Marathahalli,22,12,35445,29.08,110,9331.62,3.87,3.74,Moderate sample
+Whitefield,25,14,40000,33.33,130,9922.71,3.69,4.03,Moderate sample
+Bellandur,25,12,45000,40.36,196,16643.79,2.76,2.91,Moderate sample
