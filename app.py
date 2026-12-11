@@ -113,6 +113,71 @@ div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:18px;}
 .divider-note{font-size:.80rem;color:#697e6c;}
 @media(max-width:800px){.hero{padding:1.4rem;gap:1rem;}.hero-widget{min-width:145px;width:170px;padding:.9rem;}.hero-widget .hero-number{font-size:2rem;}}
 @media(max-width:620px){.block-container{padding-top:1.1rem;}.hero{display:block;border-radius:21px;padding:1.4rem;}.hero h1{font-size:2.4rem;}.hero-widget{width:auto;margin-top:1.2rem;}.kpi{min-height:112px;}.answer{padding:1.2rem;}.answer h2{font-size:1.45rem;}}
+
+/* Readability and contrast improvements */
+html,body,.stApp{font-size:17px;line-height:1.55;}
+.block-container{padding-top:4.7rem !important;}
+.stApp h2,.stApp h3{font-weight:800;}
+.stApp p,.stApp li{font-size:1.04rem;line-height:1.7;}
+[data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p,.stCaption{font-size:.94rem !important;color:#506b58 !important;line-height:1.6;}
+[data-testid="stSidebar"] [data-testid="stMetricValue"]{font-size:2.12rem !important;font-weight:800;}
+[data-testid="stSidebar"] [data-testid="stMetricLabel"],[data-testid="stSidebar"] p{font-size:.96rem !important;line-height:1.7;}
+[data-testid="stSidebar"] h3,[data-testid="stSidebar"] h4{font-size:1.13rem;}
+.hero{padding:2.1rem 2.25rem;align-items:center;}
+.hero h1{font-size:clamp(2.25rem,3.3vw,3.45rem);line-height:1.15;color:#fff !important;}
+.hero p{font-size:1.12rem !important;line-height:1.7;color:#e2f1e5 !important;}
+.hero .eyebrow{font-size:.80rem;}
+.hero .pill{font-size:.86rem;}
+.hero-widget .micro{font-size:.87rem;}
+.hero-widget .hero-sub{font-size:.94rem;}
+.kpi{min-height:143px;}
+.kpi .label{font-size:.95rem;color:#405e4a;font-weight:750;}
+.kpi .value{font-size:2.2rem;}
+.kpi .detail{font-size:.90rem;color:#586e5e;}
+.answer h2{font-size:2rem;}
+.answer p{font-size:1.07rem;color:#31513e;}
+/* Streamlit primary button: enforce readable white text, including nested Markdown. */
+.stApp div.stButton > button[kind="primary"],
+.stApp div.stButton > button[data-testid="stBaseButton-primary"]{
+  background:#17613f !important;
+  color:#fff !important;
+  border:2px solid #17613f !important;
+  min-height:52px;
+  padding:.8rem 1.85rem !important;
+  border-radius:14px !important;
+  box-shadow:0 7px 18px rgba(18,75,46,.17);
+  font-size:1.05rem !important;
+  font-weight:800 !important;
+  opacity:1 !important;
+}
+.stApp div.stButton > button[kind="primary"] *,
+.stApp div.stButton > button[data-testid="stBaseButton-primary"] *,
+.stApp div.stButton > button[kind="primary"] p,
+.stApp div.stButton > button[data-testid="stBaseButton-primary"] p{
+  color:#fff !important;
+  font-size:1.05rem !important;
+  font-weight:800 !important;
+  opacity:1 !important;
+}
+.stApp div.stButton > button[kind="primary"]:hover,
+.stApp div.stButton > button[data-testid="stBaseButton-primary"]:hover{
+  background:#237d54 !important;
+  border-color:#237d54 !important;
+}
+.stApp div.stButton > button[kind="primary"]:focus-visible{outline:3px solid #b6e89c;outline-offset:3px;}
+[data-testid="stTextInput"] input,[data-baseweb="select"]>div{
+  min-height:49px;
+  font-size:1.02rem !important;
+  color:#193e2a !important;
+}
+[data-testid="stTextInput"] label,[data-testid="stSelectbox"] label{font-size:1rem !important;font-weight:700 !important;color:#234834 !important;}
+[data-testid="stTabs"] button{font-size:1rem !important;}
+@media(max-width:620px){
+ .block-container{padding-top:3.8rem !important;}
+ .hero h1{font-size:2.2rem;}
+ .hero p{font-size:1.02rem !important;}
+ .kpi{min-height:120px;}
+}
 </style>
 """
 
@@ -484,7 +549,7 @@ with left:
 with right:
     question = st.text_input("Or ask your own question · Gemini API required", placeholder="Which localities have yields above 4%?", key="custom_question")
 
-if st.button("✦ Get insights", type="primary", use_container_width=False):
+if st.button("✦ Get insights", type="primary", use_container_width=True):
     chosen = question.strip() or example
     try:
         if question.strip():
