@@ -57,31 +57,62 @@ BUSINESS_NOTES = """
 
 CSS = """
 <style>
-:root { --ink:#eaf0fb; --muted:#9fb0c8; --accent:#72b8ff; --border:rgba(156,180,214,.19); }
-.stApp { background:radial-gradient(ellipse 75% 55% at 85% -8%, rgba(36,100,170,.18), transparent 65%), #0a1220; }
-.block-container {padding-top:2.0rem; padding-bottom:3rem; max-width:1280px;}
-h1,h2,h3 { letter-spacing:-.035em; }
-.hero {padding:1.4rem 1.5rem; border:1px solid var(--border); border-radius:20px; background:linear-gradient(125deg,rgba(24,45,78,.95),rgba(15,29,48,.9)); margin-bottom:1.2rem;}
-.eyebrow {letter-spacing:.17em; font-size:.72rem; font-weight:700; color:#8fcaff; text-transform:uppercase; margin-bottom:.5rem;}
-.hero h1 {font-size:clamp(2rem,3.5vw,3.25rem); font-weight:800; line-height:1.15; color:#f6faff; margin:.15rem 0 .6rem;}
-.hero p {color:#b4c7df; max-width:720px; font-size:1rem; margin:0 0 1rem;}
-.pill {display:inline-block; border-radius:99px; background:rgba(114,184,255,.09); border:1px solid rgba(114,184,255,.25); padding:.3rem .67rem; margin:.18rem .35rem .12rem 0; color:#a5d6ff; font-size:.77rem; font-weight:600;}
-.kpi {min-height:108px; border:1px solid var(--border); background:linear-gradient(145deg,#142239,#101c2f); border-radius:16px; padding:1.1rem 1.2rem; margin-bottom:.55rem;}
-.kpi .label {font-size:.76rem; letter-spacing:.03em; color:var(--muted); font-weight:600;}
-.kpi .value {font-size:1.88rem; font-weight:800; color:#ecf4ff; margin:.32rem 0 0; line-height:1.2;}
-.kpi .detail {font-size:.75rem; color:#85a1c1; margin-top:.35rem;}
-.answer {border:1px solid rgba(86,205,172,.28); background:linear-gradient(130deg,rgba(20,65,72,.85),rgba(14,32,52,.95)); border-radius:18px; padding:1.3rem 1.5rem; margin:1rem 0 .9rem;}
-.answer .eyebrow {color:#89e2cc;}
-.answer h2 {color:#e9fffa; font-size:1.85rem; margin:.2rem 0 .3rem;}
-.answer p {margin:0; color:#bddad4;}
-.stButton button[kind="primary"] {background:linear-gradient(100deg,#367df0,#5b60dd); border:0; border-radius:11px; font-weight:700; padding:.6rem 1.6rem;}
-.stButton button[kind="primary"]:hover {background:linear-gradient(100deg,#4d95ff,#7778f0);}
-[data-testid="stSidebar"] {background:#101b2d; border-right:1px solid var(--border);}
-[data-testid="stTabs"] button {font-weight:650;}
-[data-testid="stAlert"] {border-radius:13px;}
-[data-testid="stTextInput"] input {border-radius:11px;}
-.divider-note {font-size:.80rem; color:#91a6c3;}
-@media (max-width:680px) {.hero {padding:1rem;} .hero h1 {font-size:2rem;} .kpi {min-height:92px;}}
+:root{
+ --forest:#103e2a; --forest-deep:#082b1d; --forest-soft:#1f6245;
+ --lime:#d7f16e; --ink:#162c22; --muted:#65776c;
+ --border:#e1e9df; --paper:#f6f8f2; --card:#ffffff;
+}
+html,body,[class*="css"],.stApp {font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+.stApp {background:linear-gradient(160deg,#f5f8f1 0%,#f9faf6 47%,#eff5eb 100%);color:var(--ink);}
+.block-container {max-width:1240px;padding-top:2rem;padding-bottom:3.5rem;}
+h1,h2,h3,h4 {color:var(--ink);letter-spacing:-.035em;font-weight:750;}
+p, label, [data-testid="stMarkdownContainer"] {color:var(--ink);}
+[data-testid="stCaptionContainer"],.stCaption {color:#6d8073;}
+[data-testid="stHeader"] {background:rgba(246,248,242,.93);}
+[data-testid="stSidebar"] {background:#fff;border-right:1px solid #e4eadf;}
+[data-testid="stSidebar"] h3,[data-testid="stSidebar"] h4 {color:var(--forest);}
+[data-testid="stSidebar"] [data-testid="stMetricValue"] {color:var(--forest);}
+[data-testid="stSidebar"] [data-testid="stMetricLabel"] {color:#5a7763;}
+[data-testid="stSidebar"] hr {border-color:#e9eee5;}
+[data-testid="stSidebar"] .stButton button,[data-testid="stSidebar"] .stLinkButton a {border-radius:12px;}
+.hero {
+ display:flex;align-items:center;justify-content:space-between;gap:2rem;
+ padding:2rem 2.3rem;border-radius:26px;
+ background:radial-gradient(circle at 87% 12%,#28654c 0%,transparent 42%),linear-gradient(125deg,#103d29,#082b1d);
+ box-shadow:0 14px 34px rgba(16,62,42,.12);
+ margin-bottom:1.45rem;color:#fff;overflow:hidden;
+}
+.hero-main{flex:1;min-width:0;}
+.eyebrow{letter-spacing:.17em;font-size:.70rem;font-weight:800;color:#cce9a0;text-transform:uppercase;margin-bottom:.6rem;}
+.hero h1{font-size:clamp(2.3rem,3.7vw,3.7rem);color:#fff;font-weight:800;line-height:1.08;margin:.1rem 0 .8rem;}
+.hero p{color:#d5e4d5;font-size:1.03rem;max-width:590px;line-height:1.65;margin:0 0 1rem;}
+.pill{display:inline-block;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);padding:.33rem .75rem;margin:.17rem .3rem .12rem 0;color:#e5f0e5;font-size:.75rem;font-weight:700;}
+.hero-widget{width:240px;min-width:205px;border:1px solid rgba(255,255,255,.2);border-radius:21px;background:rgba(255,255,255,.11);padding:1.2rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.13);}
+.hero-widget .micro{color:#c9dfce;font-size:.76rem;font-weight:650;letter-spacing:.04em;}
+.hero-widget .hero-number{font-size:2.6rem;color:#e2f783;font-weight:850;letter-spacing:-.06em;margin:.5rem 0;}
+.hero-widget .hero-sub{color:#dfebe0;font-size:.81rem;}
+.hero-widget .hero-tag{display:inline-block;margin-top:1rem;padding:.4rem .68rem;border-radius:99px;background:#d7f16e;color:#193a21;font-size:.73rem;font-weight:800;}
+.kpi{min-height:132px;border:1px solid var(--border);background:#fff;border-radius:20px;padding:1.25rem 1.35rem;margin-bottom:.8rem;box-shadow:0 6px 20px rgba(19,57,35,.035);position:relative;overflow:hidden;}
+.kpi:before{content:"";position:absolute;top:0;left:0;width:100%;height:4px;background:linear-gradient(90deg,#bdda72,#d9efab);}
+.kpi .label{font-size:.78rem;letter-spacing:.02em;color:#65786c;font-weight:650;}
+.kpi .value{font-size:2rem;font-weight:850;color:#133e2a;margin:.4rem 0 .2rem;line-height:1.2;letter-spacing:-.045em;}
+.kpi .detail{font-size:.76rem;color:#7d8e80;}
+.answer{border:1px solid #c3e0c4;background:linear-gradient(125deg,#ffffff,#f1f8ed);border-radius:22px;padding:1.55rem 1.7rem;margin:1.2rem 0 1rem;box-shadow:0 7px 24px rgba(22,67,39,.055);}
+.answer .eyebrow{color:#2c7951;}
+.answer h2{color:#153c2a;font-size:1.85rem;margin:.25rem 0 .65rem;}
+.answer p{margin:0;color:#456452;line-height:1.7;}
+.stButton button[kind="primary"]{background:#123f2d;color:#fff;border:none;border-radius:13px;padding:.72rem 1.5rem;font-weight:750;box-shadow:0 5px 15px rgba(8,54,32,.13);}
+.stButton button[kind="primary"]:hover{background:#235f42;color:#fff;border:none;}
+.stButton button[kind="secondary"],.stDownloadButton button{background:#fff;color:#12442d;border:1px solid #cbdacb;border-radius:12px;}
+[data-testid="stTabs"] button{font-weight:700;color:#6d7c6d;}
+[data-testid="stTabs"] button[aria-selected="true"]{color:#13573a;}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"]{background:#2e8657;}
+[data-testid="stTextInput"] input,[data-baseweb="select"]>div{background:#fff;border-radius:12px;color:#153d29;border-color:#d5e2d5;}
+[data-testid="stDataFrame"],[data-testid="stAlert"]{border-radius:15px;overflow:hidden;}
+div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:18px;}
+.divider-note{font-size:.80rem;color:#697e6c;}
+@media(max-width:800px){.hero{padding:1.4rem;gap:1rem;}.hero-widget{min-width:145px;width:170px;padding:.9rem;}.hero-widget .hero-number{font-size:2rem;}}
+@media(max-width:620px){.block-container{padding-top:1.1rem;}.hero{display:block;border-radius:21px;padding:1.4rem;}.hero h1{font-size:2.4rem;}.hero-widget{width:auto;margin-top:1.2rem;}.kpi{min-height:112px;}.answer{padding:1.2rem;}.answer h2{font-size:1.45rem;}}
 </style>
 """
 
@@ -365,7 +396,7 @@ def chart(df: pd.DataFrame):
         data = data.sort_values(measure, ascending=False)
     data[labels[0]] = data[labels[0]].astype(str)
     maximum = float(data[measure].max()) if not data.empty else 0.0
-    hues = ["#59d2b2" if float(v) == maximum else "#5d9df5" for v in data[measure]]
+    hues = ["#1f6945" if float(v) == maximum else "#a7d5a0" for v in data[measure]]
     fig = go.Figure(go.Bar(
         x=data[measure], y=data[labels[0]], orientation="h",
         marker=dict(color=hues, line=dict(width=0)),
@@ -374,11 +405,11 @@ def chart(df: pd.DataFrame):
         hovertemplate="%{y}<br>%{x:,.2f}<extra></extra>",
     ))
     fig.update_layout(
-        template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="#d9e7fa", family="Arial"),
+        template="plotly_white", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#274a34", family="Arial"),
         margin=dict(l=18, r=90, t=18, b=25),
         height=max(340, 50 * len(data) + 75),
-        xaxis=dict(title=measure.replace("_", " "), showgrid=True, gridcolor="rgba(137,163,198,.13)", zeroline=False),
+        xaxis=dict(title=measure.replace("_", " "), showgrid=True, gridcolor="rgba(42,95,59,.12)", zeroline=False),
         yaxis=dict(title="", autorange="reversed", showgrid=False),
         showlegend=False,
     )
@@ -389,7 +420,7 @@ def chart(df: pd.DataFrame):
 st.markdown(CSS, unsafe_allow_html=True)
 
 with st.sidebar:
-    st.markdown("### ◈ PROPERTY IQ")
+    st.markdown("### ◈ Ask PropertyIQ")
     st.caption("Bengaluru real estate intelligence")
     st.divider()
     st.markdown("#### Data coverage")
@@ -410,11 +441,20 @@ with st.sidebar:
 
 st.markdown("""
 <div class="hero">
-<div class="eyebrow">Real estate intelligence / natural language analytics</div>
-<h1>🏙️ Ask PropertyIQ</h1>
-<p>Turn plain-English questions into explainable SQL analysis of Bengaluru's 2BHK property market.</p>
-<span class="pill">Python</span><span class="pill">SQLite</span><span class="pill">Streamlit</span>
-<span class="pill">AI text-to-SQL</span><span class="pill">Interactive charts</span>
+  <div class="hero-main">
+    <div class="eyebrow">◈ PROPERTY IQ / BENGALURU REAL ESTATE</div>
+    <h1>Meet your real estate<br>AI analyst.</h1>
+    <p>Ask about property prices, rents and rental yields in plain English. Explore the numbers, visuals and SQL behind every answer.</p>
+    <span class="pill">✦ Gemini AI</span>
+    <span class="pill">SQL-backed insights</span>
+    <span class="pill">Interactive charts</span>
+  </div>
+  <div class="hero-widget">
+    <div class="micro">LOCAL MARKET COVERAGE</div>
+    <div class="hero-number">8</div>
+    <div class="hero-sub">Bengaluru localities tracked</div>
+    <div class="hero-tag">● LIVE ANALYTICS DEMO</div>
+  </div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -436,15 +476,15 @@ for col, (label, value, detail) in zip(cols, metrics):
     with col:
         st.markdown(f'<div class="kpi"><div class="label">{esc(label)}</div><div class="value">{esc(value)}</div><div class="detail">{esc(detail)}</div></div>', unsafe_allow_html=True)
 
-st.markdown("### Explore your data")
-st.caption("Choose a verified example, or type a custom question if you have connected Gemini.")
+st.markdown("### Ask your property analyst")
+st.caption("Explore a suggested question, or ask anything supported by the public dataset.")
 left, right = st.columns(2, gap="large")
 with left:
     example = st.selectbox("Try a verified example · no API key needed", list(PRESETS), key="example_select")
 with right:
     question = st.text_input("Or ask your own question · Gemini API required", placeholder="Which localities have yields above 4%?", key="custom_question")
 
-if st.button("✦ Analyze data", type="primary", use_container_width=False):
+if st.button("✦ Get insights", type="primary", use_container_width=False):
     chosen = question.strip() or example
     try:
         if question.strip():
@@ -472,7 +512,7 @@ if st.button("✦ Analyze data", type="primary", use_container_width=False):
 result = st.session_state.get("answer")
 if result:
     st.divider()
-    st.markdown("### Your analysis")
+    st.markdown("### Your insights")
     st.caption(f"Question: {result['question']}")
     if result.get("unsupported"):
         st.warning("The released eight-locality table cannot answer that question. Try a question about rents, asking prices or yields.")
