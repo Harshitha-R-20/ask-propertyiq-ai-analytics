@@ -21,7 +21,7 @@ DB = ROOT / "propertyiq_demo.db"
 MODEL = "gemini-3.5-flash-lite"
 PROJECT_URL = "https://github.com/Harshitha-R-20/property-iq-bengaluru-real-estate"
 
-st.set_page_config(page_title="Ask PropertyIQ | AI Real Estate Analytics", page_icon="🏙️", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Ask PropertyIQ | AI Real Estate Analytics", page_icon="🏙️", layout="wide", initial_sidebar_state="collapsed")
 
 PRESETS = {
     "Which locality has the highest area-adjusted rental yield?": """
@@ -177,6 +177,58 @@ html,body,.stApp{font-size:17px;line-height:1.55;}
  .hero h1{font-size:2.2rem;}
  .hero p{font-size:1.02rem !important;}
  .kpi{min-height:120px;}
+}
+
+/* Polished responsive application layout */
+.block-container{max-width:1190px;padding-top:5.1rem !important;padding-left:clamp(1.1rem,3vw,2.3rem);padding-right:clamp(1.1rem,3vw,2.3rem);}
+.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin:1rem 0 2rem;}
+.metrics-grid .kpi{min-width:0;min-height:129px;margin:0;padding:1.15rem;}
+.metrics-grid .kpi .value{font-size:clamp(1.7rem,2.4vw,2.15rem);}
+.metrics-grid .kpi .label{font-size:.93rem;}
+.metrics-grid .kpi .detail{font-size:.84rem;}
+.hero{position:relative;gap:1.4rem;padding:1.9rem 2rem;}
+.hero-main{min-width:0;flex:1 1 0;}
+.hero h1{font-size:clamp(2.2rem,3.05vw,3.35rem) !important;line-height:1.17;margin:.22rem 0 .8rem;overflow-wrap:break-word;}
+.hero-widget{width:205px;min-width:185px;flex-shrink:0;}
+/* All button text retains contrast while button remains compact on desktop. */
+.stApp div.stButton > button[kind="primary"],.stApp div.stButton > button[data-testid="stBaseButton-primary"]{min-width:220px;max-width:100%;min-height:50px;}
+.stApp div.stButton > button[kind="primary"] p,.stApp div.stButton > button[data-testid="stBaseButton-primary"] p{color:#fff !important;}
+[data-testid="stTextInput"] input{font-size:1.03rem !important;}
+[data-testid="stSelectbox"] [data-baseweb="select"]{max-width:100%;}
+[data-testid="stSidebar"]{width:min(300px,90vw) !important;}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p{color:#597364 !important;}
+/* Readable, responsive stacked form. Avoid horizontally compressed controls. */
+@media(max-width:930px){
+ .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .hero-widget{width:168px;min-width:158px;padding:1rem;}
+}
+@media(max-width:640px){
+ .block-container{padding:4.2rem 1rem 2.5rem !important;}
+ .hero{display:block;padding:1.5rem;border-radius:20px;margin-bottom:1rem;}
+ .hero h1{font-size:clamp(1.95rem,8vw,2.45rem) !important;line-height:1.15;}
+ .hero p{font-size:1.01rem !important;}
+ .hero .eyebrow{font-size:.7rem;}
+ .hero .pill{font-size:.76rem;padding:.3rem .6rem;}
+ .hero-widget{display:flex;flex-wrap:wrap;align-items:center;column-gap:.65rem;row-gap:.15rem;width:100%;min-width:0;margin-top:1.1rem;padding:.85rem 1rem;border-radius:14px;}
+ .hero-widget .micro{width:100%;font-size:.7rem;}
+ .hero-widget .hero-number{font-size:1.85rem;margin:0;}
+ .hero-widget .hero-sub{font-size:.84rem;flex:1;}
+ .hero-widget .hero-tag{margin:0;font-size:.66rem;}
+ .metrics-grid{gap:.65rem;margin:.75rem 0 1.5rem;}
+ .metrics-grid .kpi{min-height:113px;padding:1rem .85rem;border-radius:15px;}
+ .metrics-grid .kpi .label{font-size:.79rem;line-height:1.35;}
+ .metrics-grid .kpi .value{font-size:1.8rem;margin:.35rem 0 .18rem;}
+ .metrics-grid .kpi .detail{font-size:.74rem;line-height:1.3;}
+ .stApp div.stButton > button[kind="primary"],.stApp div.stButton > button[data-testid="stBaseButton-primary"]{width:100% !important;min-width:0;}
+ [data-testid="stButton"]{width:100%;}
+ .answer{padding:1.1rem;border-radius:17px;}
+ .answer h2{font-size:1.42rem;}
+ .answer p{font-size:.96rem;}
+ [data-testid="stTabs"]{overflow-x:auto;}
+}
+@media(max-width:360px){
+ .metrics-grid{grid-template-columns:1fr;}
+ .hero-widget .hero-tag{width:100%;text-align:center;}
 }
 </style>
 """
@@ -486,23 +538,14 @@ st.markdown(CSS, unsafe_allow_html=True)
 
 with st.sidebar:
     st.markdown("### ◈ Ask PropertyIQ")
-    st.caption("Bengaluru real estate intelligence")
-    st.divider()
-    st.markdown("#### Data coverage")
-    st.metric("Public locality summaries", "8")
-    st.metric("Original collected listings", "298")
-    st.metric("Comparable 2BHK sample", "251")
-    st.caption("This app reads **only the eight aggregate rows**, not 298 private listings.")
-    st.divider()
-    st.markdown("#### AI status")
-    if get_key():
-        st.success("Gemini API key configured")
-    else:
-        st.info("Demo mode • verified questions work without an API key")
-    st.markdown("#### Methodology")
-    st.caption("Area-adjusted gross yield = 12 × median asking rent/sq ft ÷ median sale asking price/sq ft × 100.")
-    st.caption("Estimates exclude vacancy, maintenance, tax, financing and transaction expenses.")
-    st.link_button("↗ View original project", PROJECT_URL, use_container_width=True)
+    st.caption("Bengaluru property intelligence")
+    st.markdown("**Explore the market with data-backed answers.**")
+    st.caption("8 locality summaries · 251 comparable 2BHK observations")
+    with st.expander("About this data", expanded=False):
+        st.write("Built from public locality-level aggregates based on 298 collected listings.")
+        st.caption("Yields are estimates based on asking prices, not actual returns.")
+        st.caption("Formula: 12 × median monthly asking rent/sq ft ÷ median asking sale price/sq ft × 100.")
+    st.link_button("View original PROPERTY IQ project", PROJECT_URL, use_container_width=True)
 
 st.markdown("""
 <div class="hero">
@@ -536,20 +579,29 @@ metrics = [
     ("Comparable sample", "251", "149 rental + 102 sale"),
     ("Highest gross yield", f"{max_yield:.2f}%", str(max_locality)),
 ]
-cols = st.columns(4, gap="medium")
-for col, (label, value, detail) in zip(cols, metrics):
-    with col:
-        st.markdown(f'<div class="kpi"><div class="label">{esc(label)}</div><div class="value">{esc(value)}</div><div class="detail">{esc(detail)}</div></div>', unsafe_allow_html=True)
+cards_html = "".join(
+    '<div class="kpi">'
+    f'<div class="label">{esc(label)}</div>'
+    f'<div class="value">{esc(value)}</div>'
+    f'<div class="detail">{esc(detail)}</div>'
+    '</div>'
+    for label, value, detail in metrics
+)
+st.markdown(f'<div class="metrics-grid">{cards_html}</div>', unsafe_allow_html=True)
 
-st.markdown("### Ask your property analyst")
-st.caption("Explore a suggested question, or ask anything supported by the public dataset.")
-left, right = st.columns(2, gap="large")
-with left:
-    example = st.selectbox("Try a verified example · no API key needed", list(PRESETS), key="example_select")
-with right:
-    question = st.text_input("Or ask your own question · Gemini API required", placeholder="Which localities have yields above 4%?", key="custom_question")
-
-if st.button("✦ Get insights", type="primary", use_container_width=True):
+st.markdown("### Explore property insights")
+st.caption("Ask in plain English or start with a suggested question.")
+question = st.text_input(
+    "Your question",
+    placeholder="e.g. Compare prices in Whitefield and Electronic City",
+    key="custom_question",
+)
+example = st.selectbox(
+    "Or choose a suggested question",
+    list(PRESETS),
+    key="example_select",
+)
+if st.button("✦ Get insights", type="primary", use_container_width=False):
     chosen = question.strip() or example
     try:
         if question.strip():
